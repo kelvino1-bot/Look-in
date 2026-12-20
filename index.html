@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOOK-IN | Connect & Explore</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <h2 class="logo">LOOK<span>-IN</span></h2>
+    <div class="nav-buttons">
+        <button onclick="showPage('home')">Home</button>
+        <button onclick="showPage('explore')">Explore</button>
+        <button onclick="showPage('messages')">Messages</button>
+        <button onclick="showPage('profile')">Profile</button>
+        <button onclick="logout()" id="logoutBtn">Logout</button>
+    </div>
+</header>
+
+<section id="authPage" class="auth-page">
+    <div class="auth-box">
+        <h1>Welcome to <span>LOOK-IN</span></h1>
+        <p>Connect with people. Share your world.</p>
+
+        <div id="signupForm">
+            <h2>Create your account</h2>
+            <input id="regName" placeholder="Your profile name">
+            <input id="regEmail" type="email" placeholder="Email address">
+            <input id="regPhone" type="tel" placeholder="Phone number (+234...)">
+            <input id="regPassword" type="password" placeholder="Create password">
+            <label class="upload-label">
+                Choose profile picture
+                <input type="file" id="regPhoto" accept="image/*">
+            </label>
+            <input id="inviteCode" placeholder="Admin invitation code">
+            <button class="main-btn" onclick="register()">Sign Up</button>
+            <p>Already have an account?
+                <a onclick="switchAuth('login')">Login</a>
+            </p>
+        </div>
+
+        <div id="loginForm" hidden>
+            <h2>Login to LOOK-IN</h2>
+            <input id="loginEmail" type="email" placeholder="Email address">
+            <input id="loginPassword" type="password" placeholder="Password">
+            <button class="main-btn" onclick="login()">Login</button>
+            <p>New to Look-In?
+                <a onclick="switchAuth('signup')">Create account</a>
+            </p>
+        </div>
+
+        <p id="authMessage"></p>
+    </div>
+</section>
+
+<div id="app" hidden>
+
+    <aside class="sidebar">
+        <div class="side-profile">
+            <img id="sidePhoto" src="" alt="Profile">
+            <h3 id="sideName"></h3>
+        </div>
+
+        <button onclick="showPage('home')">🏠 Home</button>
+        <button onclick="showPage('explore')">🌍 Explore</button>
+        <button onclick="showPage('messages')">💬 Messages</button>
+        <button onclick="showPage('friends')">👥 Friends</button>
+        <button onclick="showPage('notifications')">🔔 Notifications</button>
+        <button onclick="showPage('profile')">👤 My Profile</button>
+        <button onclick="showPage('admin')" id="adminButton" hidden>⚙ Admin</button>
+    </aside>
+
+    <main class="content">
+
+        <!-- HOME -->
+        <section id="home" class="page">
+            <div class="welcome-banner">
+                <p>YOUR WORLD. YOUR PEOPLE.</p>
+                <h1>Welcome to LOOK-IN</h1>
+                <p>What's happening in your world today?</p>
+            </div>
+
+            <div class="create-post">
+                <h3>Create a post</h3>
+                <textarea id="postText" placeholder="Share something with Look-In..."></textarea>
+                <input type="file" id="postPhoto" accept="image/*">
+                <button class="main-btn" onclick="createPost()">Publish Post</button>
+            </div>
+
+            <div id="postContainer"></div>
+        </section>
+
+        <!-- EXPLORE -->
+        <section id="explore" class="page" hidden>
+            <h1>Explore Look-In</h1>
+            <p>Discover people and conversations.</p>
+            <input id="searchInput" placeholder="Search people or posts..."
+                oninput="searchContent()">
+            <div id="searchResults"></div>
+        </section>
+
+        <!-- MESSAGES -->
+        <section id="messages" class="page" hidden>
+            <h1>Look-In Messages</h1>
+            <p>Start a conversation.</p>
+            <div class="chat-box">
+                <div id="chatMessages" class="chat-messages">
+                    <p>Welcome to Look-In chat!</p>
+                </div>
+                <div class="chat-input">
+                    <input id="chatInput" placeholder="Write a message...">
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+            <p class="small-note">This is a local demonstration chat. Messages are not yet delivered to other users.</p>
+        </section>
+
+        <!-- FRIENDS -->
+        <section id="friends" class="page" hidden>
+            <h1>People on Look-In</h1>
+            <div id="friendsList"></div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section id="notifications" class="page" hidden>
+            <h1>Notifications</h1>
+            <div id="notificationList">
+                <p>Welcome to the Look-In community!</p>
+            </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="profile" class="page" hidden>
+            <div class="profile-card">
+                <img id="profilePhoto" src="" alt="Profile picture">
+                <h1 id="profileName"></h1>
+                <p id="profileEmail"></p>
+                <p id="profilePhone"></p>
+                <label class="upload-label">
+                    Change profile picture
+                    <input type="file" id="changePhoto" accept="image/*"
+                        onchange="changeProfilePhoto()">
+                </label>
+                <button class="main-btn" onclick="logout()">Logout</button>
+            </div>
+            <h2>My Posts</h2>
+            <div id="myPosts"></div>
+        </section>
+
+        <!-- ADMIN -->
+        <section id="admin" class="page" hidden>
+            <h1>LOOK-IN Admin Dashboard</h1>
+            <p>Owner controls and invitation management.</p>
+            <div class="admin-card">
+                <h2>Create invitation code</h2>
+                <input id="inviteEmail" type="email" placeholder="User email">
+                <input id="invitePhone" placeholder="User phone number">
+                <button class="main-btn" onclick="createInvite()">Generate Code</button>
+                <h2 id="generatedCode"></h2>
+                <p>Send this invitation to the person you approve.</p>
+            </div>
+            <h2>Registered users</h2>
+            <div id="adminUsers"></div>
+        </section>
+
+    </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

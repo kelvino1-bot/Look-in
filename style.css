@@ -1,0 +1,415 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f2f2f8;
+    color: #22243b;
+}
+
+.navbar {
+    background: #17152e;
+    color: white;
+    padding: 17px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 27px;
+    letter-spacing: 2px;
+}
+
+.logo span {
+    color: #a78bfa;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.nav-buttons button {
+    background: transparent;
+    color: white;
+    padding: 10px;
+    border: none;
+    cursor: pointer;
+}
+
+.nav-buttons button:hover {
+    color: #a78bfa;
+}
+
+.auth-page {
+    min-height: 90vh;
+    display: grid;
+    place-items: center;
+    padding: 25px;
+    background: linear-gradient(135deg, #17152e, #51409c);
+}
+
+.auth-box {
+    background: white;
+    padding: 35px;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 430px;
+    text-align: center;
+    box-shadow: 0 10px 35px #0003;
+}
+
+.auth-box h1 {
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.auth-box h1 span {
+    color: #7052d8;
+}
+
+.auth-box h2 {
+    margin: 25px 0 15px;
+}
+
+.auth-box p {
+    color: #777;
+    margin: 12px 0;
+}
+
+.auth-box input:not([type="file"]) {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin: 12px 0;
+}
+
+.auth-box a {
+    color: #7052d8;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.main-btn {
+    background: #7052d8;
+    color: white;
+    border: none;
+    padding: 13px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.main-btn:hover {
+    background: #5035b0;
+}
+
+.upload-label {
+    display: block;
+    background: #eeeaff;
+    color: #5942bd;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px 0;
+    cursor: pointer;
+}
+
+.upload-label input {
+    display: block;
+    margin: 10px auto 0;
+    max-width: 100%;
+}
+
+#authMessage {
+    color: #d33;
+    font-size: 14px;
+}
+
+#app {
+    display: flex;
+    min-height: 90vh;
+}
+
+.sidebar {
+    background: white;
+    width: 240px;
+    padding: 20px 15px;
+    border-right: 1px solid #e5e2f0;
+}
+
+.side-profile {
+    text-align: center;
+    padding: 15px 5px 25px;
+}
+
+.side-profile img {
+    width: 75px;
+    height: 75px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.side-profile h3 {
+    margin-top: 10px;
+}
+
+.sidebar button {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin: 5px 0;
+    border: none;
+    border-radius: 8px;
+    text-align: left;
+    background: transparent;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.sidebar button:hover {
+    background: #eeeaff;
+    color: #7052d8;
+}
+
+.content {
+    flex: 1;
+    padding: 25px;
+    max-width: 1050px;
+    margin: auto;
+    width: 100%;
+}
+
+.page h1 {
+    margin-bottom: 18px;
+}
+
+.welcome-banner {
+    background: linear-gradient(120deg, #211b48, #765bdc);
+    color: white;
+    padding: 35px;
+    border-radius: 16px;
+    margin-bottom: 22px;
+}
+
+.welcome-banner p {
+    margin: 10px 0;
+    color: #ded8ff;
+}
+
+.create-post, .post, .admin-card, .profile-card {
+    background: white;
+    padding: 22px;
+    border-radius: 13px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px #2520440c;
+}
+
+.create-post textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin: 15px 0;
+    resize: vertical;
+}
+
+.post {
+    line-height: 1.7;
+}
+
+.post-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.post-header img {
+    width: 45px;
+    height: 45px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.post-image {
+    width: 100%;
+    max-height: 450px;
+    object-fit: contain;
+    border-radius: 10px;
+    margin-top: 12px;
+    background: #eee;
+}
+
+.post-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+}
+
+.post-actions button {
+    background: #eeeaff;
+    color: #5942bd;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+#searchInput {
+    width: 100%;
+    padding: 15px;
+    border-radius: 9px;
+    border: 1px solid #ddd;
+    margin: 15px 0;
+}
+
+.chat-box {
+    background: white;
+    border-radius: 13px;
+    padding: 20px;
+}
+
+.chat-messages {
+    height: 300px;
+    overflow-y: auto;
+    padding: 15px;
+    background: #f6f5fc;
+    border-radius: 10px;
+}
+
+.message {
+    padding: 12px;
+    background: #e6ddff;
+    border-radius: 10px;
+    margin: 10px 0;
+    max-width: 80%;
+}
+
+.chat-input {
+    display: flex;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.chat-input input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+.chat-input button {
+    padding: 12px 20px;
+    border: none;
+    background: #7052d8;
+    color: white;
+    border-radius: 8px;
+}
+
+.profile-card {
+    text-align: center;
+}
+
+.profile-card > img {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-bottom: 15px;
+}
+
+.admin-card {
+    border: 1px solid #ddd;
+}
+
+.admin-card input {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+.small-note {
+    color: #777;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+.user-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    background: white;
+    border-radius: 10px;
+    margin: 10px 0;
+}
+
+.user-card img {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media(max-width: 750px) {
+    .navbar {
+        justify-content: center;
+    }
+
+    .nav-buttons {
+        justify-content: center;
+    }
+
+    #app {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 10px;
+    }
+
+    .side-profile {
+        grid-column: 1 / -1;
+    }
+
+    .sidebar button {
+        text-align: center;
+        font-size: 12px;
+        padding: 10px 4px;
+    }
+
+    .content {
+        padding: 15px;
+    }
+
+    .welcome-banner {
+        padding: 25px 18px;
+    }
+
+    .auth-box {
+        padding: 23px;
+    }
+}
