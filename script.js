@@ -1,761 +1,624 @@
-// =======================================
-// LOOK-IN SOCIAL NETWORK
-// Main JavaScript
-// =======================================
+// LOOK-IN SOCIAL MEDIA APPLICATION
 
-// DEMO OWNER ACCOUNT
-// For a real website, admin permissions must be
-// checked by a secure backend, not browser JavaScript.
+const get = key => JSON.parse(localStorage.getItem(key) || "[]");
+const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
-const OWNER_EMAIL = "owner@lookin.demo";
-const OWNER_PASSWORD = "LookInOwner2026!";
+let currentUser = null;
+let adminMode = false;
+let latestCode = "";
 
-let currentUser = JSON.parse(localStorage.getItem("lookinCurrentUser")) || null;
-let pendingPhoto = "";
-let pendingPostPhoto = "";
+// Demo admin account
+const ADMIN_USER = "lookinadmin";
+const ADMIN_PASS = "LookInAdmin2026";
 
-// DATABASE DEMONSTRATION
-function getUsers() {
-    return JSON.parse(localStorage.getItem("lookinUsers")) || [];
+// Initial registration code
+if (!localStorage.getItem("lookinCodes")) {
+  save("lookinCodes", ["LOOKIN2026"]);
 }
 
-function saveUsers(users) {
-    localStorage.setItem("lookinUsers", JSON.stringify(users));
+function showLogin() {
+  loginForm.hidden = false;
+  signupForm.hidden = true;
+  adminForm.hidden = true;
 }
 
-function getPosts() {
-    return JSON.parse(localStorage.getItem("lookinPosts")) || [];
+function showSignup() {
+  loginForm.hidden = true;
+  signupForm.hidden = false;
+  adminForm.hidden = true;
 }
 
-function savePosts(posts) {
-    localStorage.setItem("lookinPosts", JSON.stringify(posts));
+function showAdmin() {
+  loginForm.hidden = true;
+  signupForm.hidden = true;
+  adminForm.hidden = false;
 }
 
-function getInvites() {
-    return JSON.parse(localStorage.getItem("lookinInvites")) || [];
+function signup() {
+  let name = signupName.value.trim();
+  let contact = signupUser.value.trim().toLowerCase();
+  let password = signupPass.value;
+  let code = signupCode.value.trim();
+
+  if (!name || !contact || !password || !code) {
+    return alert("Please fill in all fields.");
+  }
+
+  if (password.length < 6) {
+    return alert("Password must contain at least 6 characters.");
+  }
+
+  let users = get("lookinUsers");
+
+  if (users.some(u => u.contact === contact)) {
+    return alert("This account already exists.");
+  }
+
+  let codes = get("lookinCodes");
+
+  if (!codes.includes(code)) {
+    return alert("Invalid registration code.");
+  }
+
+  codes = codes.filter(c => c !== code);
+  save("lookinCodes", codes);
+
+  let user = {
+    id: Date.now().toString(),
+    name,
+    contact,
+    password,
+    bio: "",
+    location: "",
+    photo: "https://placehold.co/120",
+    friends: [],
+    banned: false
+  };
+
+  users.push(user);
+  save("lookinUsers", users);
+
+  save("lookinNotices", [
+    {
+      to: contact,
+      text: "Welcome to Look-In! Your account is ready.",
+      time: new Date().toLocaleString()
+    },
+    ...get("lookinNotices")
+  ]);
+
+  alert("Welcome to Look-In, " + name + "!");
+  loginUser.value = contact;
+  loginPass.value = "";
+  showLogin();
 }
 
-function saveInvites(invites) {
-    localStorage.setItem("lookinInvites", JSON.stringify(invites));
+function login() {
+  let contact = loginUser.value.trim().toLowerCase();
+  let password = loginPass.value;
+
+  let user = get("lookinUsers").find(
+    u => u.contact === contact && u.password === password
+  );
+
+  if (!user) {
+    return alert("Incorrect email/phone or password.");
+  }
+
+  if (user.banned) {
+    return alert("This account has been banned by the administrator.");
+  }
+
+  currentUser = user;
+  adminMode = false;
+  openApp();
 }
 
-const defaultPhoto =
-    "https://placehold.co/150x150/7052d8/ffffff?text=LOOK-IN";
+function adminLogin() {
+  if (
+    adminName.value === ADMIN_USER &&
+    adminPass.value === ADMIN_PASS
+  ) {
+    currentUser = null;
+    adminMode = true;
+    openApp();
+  } else {
+    alert("Incorrect admin details.");
+  }
+}
 
-// =======================================
-// IMAGE UPLOAD
-// =======================================
+function openApp() {
+  auth.hidden = true;
+  app.hidden = false;
 
-function readImage(file, callback) {
-    if (!file) return;
+  adminNav.hidden = !adminMode;
 
+  if (adminMode) {
+    page("admin");
+  } else {
+    page("home");
+    updateProfile();
+    showFeed();
+    updateNotificationCount();
+  }
+}
+
+function logout() {
+  currentUser = null;
+  adminMode = false;
+  app.hidden = true;
+  auth.hidden = false;
+  showLogin();
+}
+
+function page(name) {
+  document.querySelectorAll(".page").forEach(p => {
+    p.hidden = true;
+  });
+
+  document.getElementById(name).hidden = false;
+
+  if (name === "home") showFeed();
+  if (name === "explore") showVideos();
+  if (name === "friends") showPeople();
+  if (name === "chat") showMessages();
+  if (name === "notifications") showNotifications();
+  if (name === "profile") updateProfile();
+  if (name === "admin" && adminMode) showAdminUsers();
+}
+
+// PROFILE
+
+function updateProfile() {
+  if (!currentUser) return;
+
+  let user = get("lookinUsers").find(
+    u => u.contact === currentUser.contact
+  );
+
+  if (!user) return;
+
+  currentUser = user;
+
+  myPhoto.src = user.photo;
+  myName.textContent = user.name;
+  myBio.textContent = user.bio || "Welcome to my Look-In profile!";
+  myContact.textContent = user.contact;
+
+  editName.value = user.name;
+  editBio.value = user.bio;
+  editLocation.value = user.location;
+}
+
+function saveProfile() {
+  let users = get("lookinUsers");
+
+  let user = users.find(u => u.contact === currentUser.contact);
+
+  user.name = editName.value.trim() || user.name;
+  user.bio = editBio.value.trim();
+  user.location = editLocation.value.trim();
+
+  let file = photoFile.files[0];
+
+  function finish() {
+    save("lookinUsers", users);
+    currentUser = user;
+    updateProfile();
+    alert("Profile updated!");
+  }
+
+  if (file) {
     if (!file.type.startsWith("image/")) {
-        alert("Please select an image.");
-        return;
+      return alert("Please select an image.");
     }
 
-    if (file.size > 1024 * 1024) {
-        alert("Please choose an image smaller than 1MB.");
-        return;
+    if (file.size > 2 * 1024 * 1024) {
+      return alert("Choose an image smaller than 2MB.");
     }
 
-    const reader = new FileReader();
+    let reader = new FileReader();
 
-    reader.onload = function(event) {
-        callback(event.target.result);
+    reader.onload = () => {
+      user.photo = reader.result;
+      finish();
     };
 
     reader.readAsDataURL(file);
+  } else {
+    finish();
+  }
 }
 
-document.getElementById("regPhoto").addEventListener("change", function() {
-    readImage(this.files[0], image => {
-        pendingPhoto = image;
-    });
-});
-
-document.getElementById("postPhoto").addEventListener("change", function() {
-    readImage(this.files[0], image => {
-        pendingPostPhoto = image;
-    });
-});
-
-
-// =======================================
-// SWITCH SIGNUP AND LOGIN
-// =======================================
-
-function switchAuth(type) {
-    document.getElementById("signupForm").hidden = type !== "signup";
-    document.getElementById("loginForm").hidden = type !== "login";
-
-    document.getElementById("authMessage").textContent = "";
-}
-
-
-// =======================================
-// REGISTRATION
-// =======================================
-
-function register() {
-    const name = document.getElementById("regName").value.trim();
-    const email = document.getElementById("regEmail").value.trim().toLowerCase();
-    const phone = document.getElementById("regPhone").value.trim();
-    const password = document.getElementById("regPassword").value;
-    const code = document.getElementById("inviteCode").value.trim();
-
-    const message = document.getElementById("authMessage");
-
-    if (!name || !email || !phone || !password || !code) {
-        message.textContent = "Please complete all registration fields.";
-        return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        message.textContent = "Enter a valid email address.";
-        return;
-    }
-
-    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-        message.textContent = "Enter your phone in international format, e.g. +2348012345678.";
-        return;
-    }
-
-    if (password.length < 10) {
-        message.textContent = "Password must contain at least 10 characters.";
-        return;
-    }
-
-    const users = getUsers();
-
-    if (users.some(user => user.email === email || user.phone === phone)) {
-        message.textContent = "This email or phone is already registered.";
-        return;
-    }
-
-    const invites = getInvites();
-
-    const invite = invites.find(item =>
-        item.code === code &&
-        item.email === email &&
-        item.phone === phone &&
-        !item.used
-    );
-
-    if (!invite) {
-        message.textContent = "Invalid invitation code. Contact the Look-In administrator.";
-        return;
-    }
-
-    const user = {
-        id: Date.now(),
-        name: name,
-        email: email,
-        phone: phone,
-        password: password,
-        photo: pendingPhoto || defaultPhoto,
-        role: "user",
-        createdAt: new Date().toISOString()
-    };
-
-    users.push(user);
-    saveUsers(users);
-
-    invite.used = true;
-    saveInvites(invites);
-
-    currentUser = user;
-    localStorage.setItem("lookinCurrentUser", JSON.stringify(user));
-
-    message.textContent = "Welcome to Look-In!";
-
-    startApp();
-}
-
-
-// =======================================
-// LOGIN
-// =======================================
-
-function login() {
-    const email = document.getElementById("loginEmail")
-        .value.trim().toLowerCase();
-
-    const password = document.getElementById("loginPassword").value;
-
-    const message = document.getElementById("authMessage");
-
-    // DEMO OWNER LOGIN
-    if (email === OWNER_EMAIL && password === OWNER_PASSWORD) {
-        currentUser = {
-            id: "owner",
-            name: "Look-In Owner",
-            email: OWNER_EMAIL,
-            phone: "",
-            photo: defaultPhoto,
-            role: "admin"
-        };
-
-        localStorage.setItem("lookinCurrentUser", JSON.stringify(currentUser));
-        startApp();
-        return;
-    }
-
-    const users = getUsers();
-
-    const user = users.find(item =>
-        item.email === email && item.password === password
-    );
-
-    if (!user) {
-        message.textContent = "Incorrect email or password.";
-        return;
-    }
-
-    currentUser = user;
-
-    localStorage.setItem("lookinCurrentUser", JSON.stringify(user));
-
-    startApp();
-}
-
-
-// =======================================
-// START WEBSITE
-// =======================================
-
-function startApp() {
-    document.getElementById("authPage").hidden = true;
-    document.getElementById("app").hidden = false;
-
-    updateProfile();
-
-    if (currentUser.role === "admin") {
-        document.getElementById("adminButton").hidden = false;
-    } else {
-        document.getElementById("adminButton").hidden = true;
-    }
-
-    showPage("home");
-    displayPosts();
-    displayFriends();
-}
-
-
-// =======================================
-// PAGE NAVIGATION
-// =======================================
-
-function showPage(page) {
-    document.querySelectorAll(".page").forEach(section => {
-        section.hidden = true;
-    });
-
-    const selected = document.getElementById(page);
-
-    if (selected) {
-        selected.hidden = false;
-    }
-
-    if (page === "home") displayPosts();
-    if (page === "profile") displayMyPosts();
-    if (page === "friends") displayFriends();
-    if (page === "admin") displayAdmin();
-}
-
-
-// =======================================
-// PROFILE
-// =======================================
-
-function updateProfile() {
-    if (!currentUser) return;
-
-    document.getElementById("sideName").textContent = currentUser.name;
-    document.getElementById("sidePhoto").src = currentUser.photo;
-
-    document.getElementById("profileName").textContent = currentUser.name;
-    document.getElementById("profileEmail").textContent = currentUser.email;
-    document.getElementById("profilePhone").textContent = currentUser.phone || "Owner account";
-
-    document.getElementById("profilePhoto").src = currentUser.photo;
-}
-
-function changeProfilePhoto() {
-    const file = document.getElementById("changePhoto").files[0];
-
-    readImage(file, image => {
-        currentUser.photo = image;
-
-        if (currentUser.role !== "admin") {
-            const users = getUsers();
-            const index = users.findIndex(user => user.id === currentUser.id);
-
-            if (index !== -1) {
-                users[index].photo = image;
-                saveUsers(users);
-            }
-        }
-
-        localStorage.setItem("lookinCurrentUser", JSON.stringify(currentUser));
-
-        updateProfile();
-
-        alert("Profile picture updated!");
-    });
-}
-
-
-// =======================================
-// CREATE POSTS
-// =======================================
+// POSTS
 
 function createPost() {
-    const text = document.getElementById("postText").value.trim();
+  let text = postText.value.trim();
+  let image = postImage.value.trim();
 
-    if (!text && !pendingPostPhoto) {
-        alert("Write something or choose a picture.");
-        return;
-    }
+  if (!text && !image) {
+    return alert("Write something before posting.");
+  }
 
-    const posts = getPosts();
+  if (image && !validMediaURL(image)) {
+    return alert("Please enter a valid image URL.");
+  }
 
-    posts.unshift({
-        id: Date.now(),
-        userId: currentUser.id,
-        name: currentUser.name,
-        photo: currentUser.photo,
-        body: text,
-        image: pendingPostPhoto,
-        likes: [],
-        comments: [],
-        date: new Date().toISOString()
-    });
+  let posts = get("lookinPosts");
 
-    savePosts(posts);
+  posts.unshift({
+    id: Date.now(),
+    owner: currentUser.contact,
+    name: currentUser.name,
+    text,
+    image,
+    likes: [],
+    time: new Date().toLocaleString()
+  });
 
-    document.getElementById("postText").value = "";
-    document.getElementById("postPhoto").value = "";
+  save("lookinPosts", posts);
 
-    pendingPostPhoto = "";
+  postText.value = "";
+  postImage.value = "";
 
-    displayPosts();
-
-    alert("Your post has been published!");
+  showFeed();
 }
 
+function showFeed() {
+  let posts = get("lookinPosts");
 
-// =======================================
-// DISPLAY POSTS
-// =======================================
+  feed.innerHTML = "";
 
-function displayPosts() {
-    const container = document.getElementById("postContainer");
+  posts.forEach(post => {
+    let div = document.createElement("div");
+    div.className = "post";
 
-    if (!container || !currentUser) return;
+    let title = document.createElement("h3");
+    title.textContent = post.name;
 
-    const posts = getPosts();
+    let content = document.createElement("p");
+    content.textContent = post.text;
 
-    container.innerHTML = "";
+    let time = document.createElement("small");
+    time.textContent = post.time;
 
-    if (posts.length === 0) {
-        container.innerHTML = "<p>No posts yet. Be the first to share!</p>";
-        return;
+    div.append(title, content);
+
+    if (post.image) {
+      let img = document.createElement("img");
+      img.src = post.image;
+      img.alt = "Post image";
+      div.appendChild(img);
     }
 
-    posts.forEach(post => {
-        const article = document.createElement("div");
+    div.appendChild(time);
 
-        article.className = "post";
+    let like = document.createElement("button");
+    like.textContent =
+      "❤️ Like (" + post.likes.length + ")";
 
-        const header = document.createElement("div");
-        header.className = "post-header";
+    like.onclick = () => likePost(post.id);
 
-        const avatar = document.createElement("img");
-        avatar.src = post.photo || defaultPhoto;
-        avatar.alt = "Profile picture";
-
-        const author = document.createElement("strong");
-        author.textContent = post.name;
-
-        header.append(avatar, author);
-
-        const body = document.createElement("p");
-        body.textContent = post.body;
-
-        const image = document.createElement("img");
-
-        if (post.image) {
-            image.src = post.image;
-            image.className = "post-image";
-            image.alt = "Post image";
-        }
-
-        const actions = document.createElement("div");
-        actions.className = "post-actions";
-
-        const like = document.createElement("button");
-        like.textContent = "❤️ Like (" + post.likes.length + ")";
-        like.onclick = () => likePost(post.id);
-
-        const comment = document.createElement("button");
-        comment.textContent = "💬 Comment (" + post.comments.length + ")";
-        comment.onclick = () => commentPost(post.id);
-
-        const share = document.createElement("button");
-        share.textContent = "↗ Share";
-        share.onclick = () => sharePost(post.id);
-
-        actions.append(like, comment, share);
-
-        const comments = document.createElement("div");
-
-        post.comments.forEach(item => {
-            const p = document.createElement("p");
-            p.textContent = item.name + ": " + item.text;
-            comments.appendChild(p);
-        });
-
-        article.append(header, body);
-
-        if (post.image) article.appendChild(image);
-
-        article.append(actions, comments);
-
-        container.appendChild(article);
-    });
+    div.appendChild(like);
+    feed.appendChild(div);
+  });
 }
-
-
-// =======================================
-// LIKE POSTS
-// =======================================
 
 function likePost(id) {
-    const posts = getPosts();
+  let posts = get("lookinPosts");
+  let post = posts.find(p => p.id === id);
 
-    const post = posts.find(item => item.id === id);
+  if (!post || post.likes.includes(currentUser.contact)) return;
 
-    if (!post) return;
+  post.likes.push(currentUser.contact);
+  save("lookinPosts", posts);
 
-    const index = post.likes.indexOf(currentUser.id);
+  if (post.owner !== currentUser.contact) {
+    notify(post.owner, currentUser.name + " liked your post.");
+  }
 
-    if (index === -1) {
-        post.likes.push(currentUser.id);
-    } else {
-        post.likes.splice(index, 1);
-    }
-
-    savePosts(posts);
-    displayPosts();
+  showFeed();
 }
 
+// VIDEO EXPLORER
 
-// =======================================
-// COMMENT ON POSTS
-// =======================================
-
-function commentPost(id) {
-    const text = prompt("Write your comment:");
-
-    if (!text || !text.trim()) return;
-
-    const posts = getPosts();
-
-    const post = posts.find(item => item.id === id);
-
-    if (!post) return;
-
-    post.comments.push({
-        name: currentUser.name,
-        text: text.trim()
-    });
-
-    savePosts(posts);
-    displayPosts();
+function validMediaURL(value) {
+  try {
+    let url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
+function addVideo() {
+  let url = videoURL.value.trim();
 
-// =======================================
-// SHARE POSTS
-// =======================================
+  if (!validMediaURL(url)) {
+    return alert("Enter a valid video URL.");
+  }
 
-function sharePost(id) {
-    const post = getPosts().find(item => item.id === id);
+  get("lookinVideos");
 
-    if (!post) return;
+  let videos = get("lookinVideos");
 
-    const text = post.name + ": " + post.body;
+  videos.unshift({
+    owner: currentUser.contact,
+    name: currentUser.name,
+    url,
+    likes: []
+  });
 
-    if (navigator.share) {
-        navigator.share({
-            title: "Look-In",
-            text: text
-        }).catch(() => {});
-    } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(text)
-            .then(() => alert("Post text copied!"))
-            .catch(() => alert(text));
-    } else {
-        alert(text);
-    }
+  save("lookinVideos", videos);
+
+  videoURL.value = "";
+  showVideos();
 }
 
+function showVideos() {
+  let videos = get("lookinVideos");
+  videosElement();
 
-// =======================================
-// EXPLORE PEOPLE AND POSTS
-// =======================================
-
-function searchContent() {
-    const search = document.getElementById("searchInput")
-        .value.toLowerCase().trim();
-
-    const results = document.getElementById("searchResults");
-
-    results.innerHTML = "";
-
-    const users = getUsers().filter(user =>
-        user.name.toLowerCase().includes(search)
-    );
-
-    const posts = getPosts().filter(post =>
-        post.body.toLowerCase().includes(search) ||
-        post.name.toLowerCase().includes(search)
-    );
-
-    users.forEach(user => {
-        const card = document.createElement("div");
-        card.className = "user-card";
-
-        const photo = document.createElement("img");
-        photo.src = user.photo;
-
-        const name = document.createElement("strong");
-        name.textContent = user.name;
-
-        card.append(photo, name);
-        results.appendChild(card);
-    });
-
-    posts.forEach(post => {
-        const card = document.createElement("div");
-        card.className = "post";
-        card.textContent = post.name + ": " + post.body;
-        results.appendChild(card);
-    });
-
-    if (!users.length && !posts.length) {
-        results.textContent = "No results found.";
-    }
-}
-
-
-// =======================================
-// FRIENDS / MEMBERS
-// =======================================
-
-function displayFriends() {
-    const container = document.getElementById("friendsList");
-
-    if (!container) return;
-
+  function videosElement() {
+    const container = document.getElementById("videos");
     container.innerHTML = "";
 
-    getUsers().forEach(user => {
-        const card = document.createElement("div");
-        card.className = "user-card";
+    videos.forEach((video, index) => {
+      let div = document.createElement("div");
+      div.className = "card";
 
-        const photo = document.createElement("img");
-        photo.src = user.photo;
+      let name = document.createElement("h3");
+      name.textContent = video.name;
 
-        const name = document.createElement("strong");
-        name.textContent = user.name;
+      let link = document.createElement("a");
+      link.href = video.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Watch video";
 
-        card.append(photo, name);
-        container.appendChild(card);
-    });
-}
+      let like = document.createElement("button");
+      like.textContent = "❤️ Like (" + video.likes.length + ")";
 
+      like.onclick = () => {
+        if (video.likes.includes(currentUser.contact)) return;
 
-// =======================================
-// CHAT DEMONSTRATION
-// =======================================
+        video.likes.push(currentUser.contact);
+        save("lookinVideos", videos);
 
-function sendMessage() {
-    const input = document.getElementById("chatInput");
-    const text = input.value.trim();
-
-    if (!text) return;
-
-    const messages = document.getElementById("chatMessages");
-
-    const message = document.createElement("div");
-    message.className = "message";
-
-    const sender = document.createElement("strong");
-    sender.textContent = currentUser.name + ": ";
-
-    const content = document.createElement("span");
-    content.textContent = text;
-
-    message.append(sender, content);
-
-    messages.appendChild(message);
-
-    input.value = "";
-
-    messages.scrollTop = messages.scrollHeight;
-}
-
-
-// =======================================
-// PROFILE POSTS
-// =======================================
-
-function displayMyPosts() {
-    const container = document.getElementById("myPosts");
-
-    container.innerHTML = "";
-
-    const posts = getPosts().filter(post =>
-        post.userId === currentUser.id
-    );
-
-    if (!posts.length) {
-        container.textContent = "You haven't published any posts yet.";
-        return;
-    }
-
-    posts.forEach(post => {
-        const item = document.createElement("div");
-        item.className = "post";
-        item.textContent = post.body;
-
-        if (post.image) {
-            const image = document.createElement("img");
-            image.src = post.image;
-            image.className = "post-image";
-            item.appendChild(image);
+        if (video.owner !== currentUser.contact) {
+          notify(video.owner, currentUser.name + " liked your video.");
         }
 
-        container.appendChild(item);
+        showVideos();
+      };
+
+      div.append(name, link, like);
+      container.appendChild(div);
     });
+  }
 }
 
+// FRIENDS
 
-// =======================================
-// ADMIN INVITATION MANAGEMENT
-// =======================================
+function showPeople() {
+  if (!currentUser) return;
 
-function createInvite() {
-    if (!currentUser || currentUser.role !== "admin") {
-        alert("Administrator access required.");
-        return;
-    }
+  let search = friendSearch.value.toLowerCase();
 
-    const email = document.getElementById("inviteEmail")
-        .value.trim().toLowerCase();
+  let users = get("lookinUsers").filter(u =>
+    u.contact !== currentUser.contact &&
+    !u.banned &&
+    u.name.toLowerCase().includes(search)
+  );
 
-    const phone = document.getElementById("invitePhone")
-        .value.trim();
+  people.innerHTML = "";
 
-    if (!email || !phone) {
-        alert("Enter the user's email and phone number.");
-        return;
-    }
+  users.forEach(user => {
+    let div = document.createElement("div");
+    div.className = "person";
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-        !/^\+[1-9]\d{7,14}$/.test(phone)) {
-        alert("Enter a valid email and international phone number.");
-        return;
-    }
+    let name = document.createElement("h3");
+    name.textContent = user.name;
 
-    const code = String(
-        Math.floor(100000 + Math.random() * 900000)
-    );
+    let button = document.createElement("button");
+    button.textContent = currentUser.friends.includes(user.contact)
+      ? "Friends"
+      : "Add Friend";
 
-    const invites = getInvites();
+    button.disabled = currentUser.friends.includes(user.contact);
 
-    invites.push({
-        email: email,
-        phone: phone,
-        code: code,
-        used: false
-    });
+    button.onclick = () => addFriend(user.contact);
 
-    saveInvites(invites);
-
-    document.getElementById("generatedCode").textContent =
-        "Invitation code: " + code;
-
-    alert(
-        "Invitation created. In this demo, you must manually send the code to the approved person."
-    );
+    div.append(name, button);
+    people.appendChild(div);
+  });
 }
 
+function addFriend(contact) {
+  let users = get("lookinUsers");
 
-// =======================================
+  let me = users.find(u => u.contact === currentUser.contact);
+  let other = users.find(u => u.contact === contact);
+
+  if (!other || other.banned) return;
+
+  if (!me.friends.includes(contact)) {
+    me.friends.push(contact);
+    other.friends.push(me.contact);
+
+    save("lookinUsers", users);
+
+    currentUser = me;
+
+    notify(contact, me.name + " added you as a friend.");
+
+    showPeople();
+    alert("Friend added!");
+  }
+}
+
+// CHAT
+
+function showMessages() {
+  let contact = chatTo.value.trim().toLowerCase();
+  let messages = get("lookinMessages").filter(m =>
+    (m.from === currentUser.contact && m.to === contact) ||
+    (m.to === currentUser.contact && m.from === contact)
+  );
+
+  const box = document.getElementById("messages");
+  box.innerHTML = "";
+
+  messages.forEach(m => {
+    let div = document.createElement("div");
+    div.className = "message";
+
+    let p = document.createElement("p");
+    p.textContent = m.from + ": " + m.text;
+
+    div.appendChild(p);
+    box.appendChild(div);
+  });
+}
+
+function sendMessage() {
+  let to = chatTo.value.trim().toLowerCase();
+  let message = messageText.value.trim();
+
+  if (!to || !message) {
+    return alert("Enter a recipient and message.");
+  }
+
+  let recipient = get("lookinUsers").find(
+    u => u.contact === to && !u.banned
+  );
+
+  if (!recipient) {
+    return alert("User not found.");
+  }
+
+  let messages = get("lookinMessages");
+
+  messages.push({
+    from: currentUser.contact,
+    to,
+    text: message,
+    time: Date.now()
+  });
+
+  save("lookinMessages", messages);
+
+  notify(to, "You received a new message from " + currentUser.name);
+
+  messageText.value = "";
+  showMessages();
+}
+
+// NOTIFICATIONS
+
+function notify(to, text) {
+  let notices = get("lookinNotices");
+
+  notices.unshift({
+    to,
+    text,
+    time: new Date().toLocaleString()
+  });
+
+  save("lookinNotices", notices);
+  updateNotificationCount();
+}
+
+function updateNotificationCount() {
+  let notices = get("lookinNotices").filter(
+    n => n.to === currentUser.contact
+  );
+
+  notificationCount.textContent = notices.length;
+}
+
+function showNotifications() {
+  let notices = get("lookinNotices").filter(
+    n => n.to === currentUser.contact
+  );
+
+  noticeList.innerHTML = "";
+
+  notices.forEach(n => {
+    let div = document.createElement("div");
+    div.className = "notice";
+
+    let message = document.createElement("p");
+    message.textContent = n.text;
+
+    let time = document.createElement("small");
+    time.textContent = n.time;
+
+    div.append(message, time);
+    noticeList.appendChild(div);
+  });
+}
+
 // ADMIN DASHBOARD
-// =======================================
 
-function displayAdmin() {
-    if (!currentUser || currentUser.role !== "admin") {
-        alert("You do not have permission to access this page.");
-        showPage("home");
-        return;
-    }
+function generateCode() {
+  if (!adminMode) return;
 
-    const container = document.getElementById("adminUsers");
+  latestCode = "LOOKIN-" +
+    Math.random().toString(36).substring(2, 10).toUpperCase();
 
-    container.innerHTML = "";
+  let codes = get("lookinCodes");
+  codes.push(latestCode);
 
-    getUsers().forEach(user => {
-        const card = document.createElement("div");
-        card.className = "user-card";
+  save("lookinCodes", codes);
 
-        const photo = document.createElement("img");
-        photo.src = user.photo;
-
-        const name = document.createElement("strong");
-        name.textContent = user.name + " - " + user.email;
-
-        card.append(photo, name);
-        container.appendChild(card);
-    });
+  newCode.textContent = "Your new code: " + latestCode;
 }
 
+function copyCode() {
+  if (!latestCode) return alert("Generate a code first.");
 
-// =======================================
-// LOGOUT
-// =======================================
-
-function logout() {
-    if (!confirm("Are you sure you want to logout?")) return;
-
-    currentUser = null;
-
-    localStorage.removeItem("lookinCurrentUser");
-
-    document.getElementById("app").hidden = true;
-    document.getElementById("authPage").hidden = false;
-
-    document.getElementById("loginEmail").value = "";
-    document.getElementById("loginPassword").value = "";
-    document.getElementById("authMessage").textContent = "";
-
-    switchAuth("login");
+  navigator.clipboard.writeText(latestCode)
+    .then(() => alert("Code copied!"))
+    .catch(() => alert("Copy failed. Select and copy the code manually."));
 }
 
+function showAdminUsers() {
+  if (!adminMode) return;
 
-// =======================================
-// AUTOMATIC LOGIN CHECK
-// =======================================
+  let users = get("lookinUsers");
 
-if (currentUser) {
-    startApp();
-} else {
-    switchAuth("signup");
+  userList.innerHTML = "";
+
+  users.forEach(user => {
+    let div = document.createElement("div");
+    div.className = "person";
+
+    let name = document.createElement("h3");
+    name.textContent = user.name;
+
+    let contact = document.createElement("p");
+    contact.textContent = user.contact;
+
+    let status = document.createElement("p");
+    status.textContent = user.banned ? "BANNED" : "ACTIVE";
+
+    let button = document.createElement("button");
+
+    button.textContent = user.banned ? "Unban Account" : "Ban Account";
+
+    button.onclick = () => {
+      let allUsers = get("lookinUsers");
+      let target = allUsers.find(u => u.id === user.id);
+
+      target.banned = !target.banned;
+
+      save("lookinUsers", allUsers);
+
+      showAdminUsers();
+    };
+
+    div.append(name, contact, status, button);
+    userList.appendChild(div);
+  });
 }
-
-console.log("LOOK-IN is ready!");
-console.log("Connect. Chat. Explore.");
